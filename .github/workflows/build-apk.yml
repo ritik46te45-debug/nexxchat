@@ -11,7 +11,7 @@ on:
 
 jobs:
   build-apk:
-    name: Build Signed Release APK
+    name: Build Android APKs
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,11 +51,35 @@ jobs:
           cp -r dist/* android/app/src/main/assets/public/
           cp capacitor.config.json android/app/src/main/assets/capacitor.config.json
 
+      - name: Prepare Android release signing
+        id: android-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "ANDROID_SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nexchat-release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/nexchat-release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_SIGNING_CONFIGURED=true" >> "$GITHUB_ENV"
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
       - name: Build Android APKs with Gradle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd client/android
           ./gradlew assembleDebug --no-daemon --stacktrace
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          if [ "$ANDROID_SIGNING_CONFIGURED" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          fi
 
       - name: Upload APKs Artifact
         uses: actions/upload-artifact@v4
@@ -66,7 +90,7 @@ jobs:
 
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.android-signing.outputs.available == 'true'
         with:
           tag_name: v-latest
           name: NexChat Latest App Builds

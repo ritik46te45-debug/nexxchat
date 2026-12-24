@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+def releaseSigning = [
+    file: System.getenv('ANDROID_KEYSTORE_FILE'),
+    storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('ANDROID_KEY_PASSWORD')
+]
+def hasReleaseSigning = releaseSigning.values().every { it }
+def hasPartialReleaseSigning = releaseSigning.values().any { it } && !hasReleaseSigning
+
+if (hasPartialReleaseSigning) {
+    throw new GradleException('Set all Android release signing environment variables or leave them all unset.')
+}
+
 android {
     namespace = "app.nexchat.messenger"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -18,15 +31,19 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file('nexchat-release.keystore')
-            storePassword 'nexchat123'
-            keyAlias 'nexchat'
-            keyPassword 'nexchat123'
+            if (hasReleaseSigning) {
+                storeFile file(releaseSigning.file)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

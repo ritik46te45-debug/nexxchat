@@ -14,4 +14,7 @@ Thumbs.db
 release/
 dist-electron/
 firebase-service-account.json
+client/android/app/google-services.json
+*.keystore
+*.jks
 .kotlin/
