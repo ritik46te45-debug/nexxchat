@@ -15,7 +15,7 @@
 
 - **Multi-Platform Support**: Single unified codebase powering Web, Android (Capacitor 8), and Windows (Electron).
 - **Background Keepalive & System Tray**: Runs silently in the background on Windows and Android with persistent tray support and instant notification delivery.
-- **Automated CI/CD Builds**: Pre-configured GitHub Actions automatically build signed/debug Android APKs and Windows Setup/Portable `.exe` installers on every release.
+- **Automated CI/CD Builds**: Pre-configured GitHub Actions build debug APKs by default and signed release APKs when signing secrets are configured, plus Windows Setup/Portable `.exe` installers on every release.
 - **WhatsApp-Parity Chat Features**: Read receipts, voice notes, message reactions, group chats, status/stories, and end-to-end security options.
 
 ---
@@ -214,6 +214,8 @@ npx cap sync android
 # Open project in Android Studio
 npx cap open android
 ```
+
+The Firebase Android configuration file (`client/android/app/google-services.json`) is not tracked; add your own file from Firebase to enable push notifications. Release APK signing is optional. To enable it in GitHub Actions, configure the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Local release builds use the same four environment variables; without them, only an unsigned release APK can be built.
 
 ---
 
